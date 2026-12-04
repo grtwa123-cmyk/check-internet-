@@ -33,7 +33,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 10px;letter-spacin
 #big{font-size:clamp(56px,14vw,92px);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #bigLabel{font-size:22px;font-weight:700}
 #sub{margin:6px 0 16px;color:var(--mute)}
-.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:5px;margin-bottom:14px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:4px;margin-bottom:14px}
 .strip i{display:block;aspect-ratio:1;border-radius:5px;background:var(--idle);transition:background .3s,transform .3s}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:18px}
 .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
@@ -85,6 +85,12 @@ h2{font-size:15px;color:var(--mute);margin:26px 0 8px;font-weight:700}
 .rm{width:48px;border:0;border-left:1px solid var(--line);background:none;color:var(--mute);font-size:20px}
 .empty{padding:20px;text-align:center;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:16px}
 .help{margin-top:32px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:15px;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button:disabled{opacity:.5;cursor:default}
+.chipsLabel{font-size:14px;color:var(--mute);margin:18px 0 0}
+h2 .gb{margin-left:8px;color:var(--bad)}
 .help summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .help dt{font-weight:700;margin-top:10px}.help dd{margin:2px 0 0;color:var(--mute)}
 .help p{color:var(--mute);margin:14px 0}
@@ -99,6 +105,8 @@ h2{font-size:15px;color:var(--mute);margin:26px 0 8px;font-weight:700}
     <button type="button" data-f="bad" aria-pressed="false">문제만</button>
   </div>
 </div>
+<p class="chipsLabel">검사할 분류 (눌러서 켜고 끄기)</p>
+<div class="chips" id="chips" role="group" aria-label="검사할 분류"></div>
 <p class="err" id="err"></p>
 <div id="list"></div>
 
@@ -118,14 +126,21 @@ h2{font-size:15px;color:var(--mute);margin:26px 0 8px;font-weight:700}
 
 <script>
 {
-const TIMEOUT = 8000, SLOW = 1500, WORKERS = 6;
+const TIMEOUT = 8000, SLOW = 1500, WORKERS = 10;
 const GROUPS = [
-  {name:'기본 연결', base:true, items:[['Google','www.google.com'],['네이버','www.naver.com'],['Cloudflare','1.1.1.1'],['다음','www.daum.net']]},
-  {name:'영상·방송', items:[['YouTube','www.youtube.com'],['치지직','chzzk.naver.com'],['SOOP (아프리카TV)','www.sooplive.co.kr'],['Twitch','www.twitch.tv'],['Netflix','www.netflix.com'],['TikTok','www.tiktok.com']]},
-  {name:'SNS·메신저', items:[['Instagram','www.instagram.com'],['X (트위터)','x.com'],['Facebook','www.facebook.com'],['Discord','discord.com'],['Reddit','www.reddit.com'],['Telegram','web.telegram.org'],['카카오','www.kakao.com']]},
-  {name:'게임', items:[['Roblox','www.roblox.com'],['Steam','store.steampowered.com'],['Epic Games','store.epicgames.com'],['Minecraft','www.minecraft.net'],['라이엇 게임즈','www.riotgames.com'],['넥슨','www.nexon.com']]},
-  {name:'AI·공부', items:[['ChatGPT','chatgpt.com'],['Claude','claude.ai'],['Gemini','gemini.google.com'],['위키백과','ko.wikipedia.org'],['나무위키','namu.wiki'],['GitHub','github.com'],['Stack Overflow','stackoverflow.com']]},
-  {name:'음악·기타', items:[['Spotify','open.spotify.com'],['Pinterest','www.pinterest.com'],['네이버 웹툰','comic.naver.com']]}
+  {name:'기본 연결', base:true, items:[['Google','www.google.com'],['네이버','www.naver.com'],['Cloudflare','1.1.1.1'],['다음','www.daum.net'],['Google DNS','dns.google'],['Microsoft','www.microsoft.com'],['Apple','www.apple.com']]},
+  {name:'포털·뉴스', items:[['네이트','www.nate.com'],['구글 뉴스','news.google.com'],['연합뉴스','www.yna.co.kr'],['KBS 뉴스','news.kbs.co.kr'],['BBC','www.bbc.com'],['CNN','edition.cnn.com']]},
+  {name:'영상·방송', items:[['YouTube','www.youtube.com'],['치지직','chzzk.naver.com'],['SOOP (아프리카TV)','www.sooplive.co.kr'],['Twitch','www.twitch.tv'],['Netflix','www.netflix.com'],['TikTok','www.tiktok.com'],['디즈니+','www.disneyplus.com'],['티빙','www.tving.com'],['웨이브','www.wavve.com'],['쿠팡플레이','www.coupangplay.com'],['라프텔','laftel.net'],['Vimeo','vimeo.com']]},
+  {name:'SNS·메신저', items:[['Instagram','www.instagram.com'],['X (트위터)','x.com'],['Facebook','www.facebook.com'],['Threads','www.threads.com'],['Discord','discord.com'],['Reddit','www.reddit.com'],['Telegram','web.telegram.org'],['카카오','www.kakao.com'],['밴드','band.us'],['LINE','line.me'],['WhatsApp','web.whatsapp.com'],['Snapchat','www.snapchat.com'],['Bluesky','bsky.app'],['Pinterest','www.pinterest.com'],['Tumblr','www.tumblr.com']]},
+  {name:'커뮤니티', items:[['디시인사이드','www.dcinside.com'],['에펨코리아','www.fmkorea.com'],['더쿠','theqoo.net'],['루리웹','bbs.ruliweb.com'],['인벤','www.inven.co.kr'],['아카라이브','arca.live'],['네이버 카페','cafe.naver.com']]},
+  {name:'게임', items:[['Roblox','www.roblox.com'],['Steam','store.steampowered.com'],['Epic Games','store.epicgames.com'],['Minecraft','www.minecraft.net'],['라이엇 게임즈','www.riotgames.com'],['넥슨','www.nexon.com'],['블리자드','www.blizzard.com'],['스토브','www.onstove.com'],['엔씨 (PlayNC)','www.plaync.com'],['PUBG','www.pubg.com'],['Xbox','www.xbox.com'],['PlayStation','www.playstation.com'],['Nintendo','www.nintendo.com']]},
+  {name:'AI', items:[['ChatGPT','chatgpt.com'],['Claude','claude.ai'],['Gemini','gemini.google.com'],['Perplexity','www.perplexity.ai'],['Copilot','copilot.microsoft.com'],['Grok','grok.com'],['뤼튼','wrtn.ai'],['DeepL','www.deepl.com'],['파파고','papago.naver.com']]},
+  {name:'공부·개발', items:[['위키백과','ko.wikipedia.org'],['나무위키','namu.wiki'],['GitHub','github.com'],['Stack Overflow','stackoverflow.com'],['구글 클래스룸','classroom.google.com'],['EBSi','www.ebsi.co.kr'],['칸아카데미','www.khanacademy.org'],['Hugging Face','huggingface.co'],['Kaggle','www.kaggle.com'],['Google Colab','colab.research.google.com'],['Replit','replit.com'],['npm','www.npmjs.com'],['PyPI','pypi.org']]},
+  {name:'업무·소통', items:[['Gmail','mail.google.com'],['구글 문서','docs.google.com'],['Outlook','outlook.live.com'],['Zoom','zoom.us'],['Google Meet','meet.google.com'],['Teams','teams.microsoft.com'],['Notion','www.notion.so'],['Slack','slack.com']]},
+  {name:'클라우드·파일', items:[['Google Drive','drive.google.com'],['OneDrive','onedrive.live.com'],['Dropbox','www.dropbox.com'],['iCloud','www.icloud.com'],['MEGA','mega.nz'],['WeTransfer','wetransfer.com']]},
+  {name:'음악', items:[['Spotify','open.spotify.com'],['YouTube Music','music.youtube.com'],['멜론','www.melon.com'],['지니','www.genie.co.kr'],['Apple Music','music.apple.com'],['SoundCloud','soundcloud.com']]},
+  {name:'웹툰·소설', items:[['네이버 웹툰','comic.naver.com'],['카카오웹툰','webtoon.kakao.com'],['카카오페이지','page.kakao.com'],['리디','ridibooks.com'],['pixiv','www.pixiv.net']]},
+  {name:'쇼핑', items:[['쿠팡','www.coupang.com'],['11번가','www.11st.co.kr'],['G마켓','www.gmarket.co.kr'],['무신사','www.musinsa.com'],['당근','www.daangn.com'],['번개장터','www.bunjang.co.kr'],['알리익스프레스','www.aliexpress.com'],['테무','www.temu.com'],['Amazon','www.amazon.com']]}
 ];
 const LABEL = {ok:'정상', slow:'느림', blocked:'막힘', timeout:'응답 없음', run:'확인 중', wait:'대기'};
 const BAD = new Set(['blocked','timeout']);
@@ -136,11 +151,15 @@ let custom = [];
 try { custom = JSON.parse(localStorage.getItem('blockcheck.custom') || '[]').filter(h => typeof h === 'string'); } catch (e) {}
 const saveCustom = () => { try { localStorage.setItem('blockcheck.custom', JSON.stringify(custom)); } catch (e) {} };
 
+let off = new Set();
+try { off = new Set(JSON.parse(localStorage.getItem('blockcheck.off') || '[]')); } catch (e) {}
+const saveOff = () => { try { localStorage.setItem('blockcheck.off', JSON.stringify([...off])); } catch (e) {} };
+
 const res = {};
 let running = false, filter = 'all', lastRun = null;
 
 function groups() {
-  const g = GROUPS.slice();
+  const g = GROUPS.filter(x => x.base || !off.has(x.name));
   if (custom.length) g.push({name:'직접 추가', custom:true, items:custom.map(h => [h, h])});
   return g;
 }
@@ -187,13 +206,26 @@ function renderList() {
   for (const g of groups()) {
     const rows = g.items.filter(([, h]) => visible(h));
     if (!rows.length) continue;
-    html += '<h2>' + esc(g.name) + '</h2><ul class="grp">' + rows.map(([n, h]) =>
+    html += '<h2 data-g="' + esc(g.name) + '">' + esc(g.name) + '<span class="gb"></span></h2><ul class="grp">' + rows.map(([n, h]) =>
       '<li data-h="' + esc(h) + '"><button class="re" type="button" aria-label="' + esc(n) + ' 다시 검사"><span class="dot ' + dotClass(h) + '"></span>' +
       '<span class="nm">' + esc(n) + (n !== h ? '<small>' + esc(h) + '</small>' : '') + '</span>' + statusHTML(h) + '</button>' +
       (g.custom ? '<button class="rm" type="button" aria-label="' + esc(h) + ' 삭제">×</button>' : '') + '</li>').join('') + '</ul>';
   }
   if (!html) html = '<div class="empty">' + (lastRun ? '문제 있는 사이트가 없습니다.' : '아직 검사하지 않았습니다.') + '</div>';
   $('list').innerHTML = html;
+  updateHeads();
+}
+function updateHeads() {
+  for (const g of groups()) {
+    const head = [...document.querySelectorAll('#list h2')].find(el => el.dataset.g === g.name);
+    if (!head) continue;
+    const n = g.items.filter(([, h]) => res[h] && BAD.has(res[h].state)).length;
+    head.querySelector('.gb').textContent = n ? n + '곳 막힘' : '';
+  }
+}
+function renderChips() {
+  $('chips').innerHTML = GROUPS.filter(g => !g.base).map(g =>
+    '<button type="button" data-g="' + esc(g.name) + '" aria-pressed="' + !off.has(g.name) + '"' + (running ? ' disabled' : '') + '>' + esc(g.name) + ' ' + g.items.length + '</button>').join('');
 }
 function updateRow(h) {
   const li = [...document.querySelectorAll('#list li')].find(el => el.dataset.h === h);
@@ -248,7 +280,7 @@ async function runHosts(hosts) {
       const h = queue.shift();
       res[h] = {state:'run'}; updateRow(h);
       res[h] = await check(h);
-      updateRow(h); updateBoard(); updateNote();
+      updateRow(h); updateHeads(); updateBoard(); updateNote();
     }
   };
   await Promise.all(Array.from({length:Math.min(WORKERS, hosts.length)}, worker));
@@ -257,12 +289,13 @@ async function runAll() {
   if (running) return;
   running = true;
   $('run').disabled = true; $('run').textContent = '검사 중…'; $('copy').disabled = true;
+  renderChips();
   for (const h of Object.keys(res)) delete res[h];
   renderStrip(); renderList(); updateBoard(); updateNote();
   await runHosts(allHosts());
   running = false; lastRun = new Date();
   $('run').disabled = false; $('run').textContent = '다시 검사'; $('copy').disabled = false;
-  updateBoard(); updateNote(); renderList();
+  renderChips(); updateBoard(); updateNote(); renderList();
 }
 
 function summaryText() {
@@ -310,9 +343,11 @@ $('add').addEventListener('submit', async e => {
   if (!h) { $('err').textContent = '주소를 알아볼 수 없습니다. example.com 처럼 입력해 주세요.'; return; }
   $('err').textContent = '';
   $('addIn').value = '';
-  if (allHosts().includes(h)) {
+  const home = GROUPS.find(g => g.items.some(i => i[1] === h));
+  if (home) {
+    if (off.has(home.name)) { off.delete(home.name); saveOff(); renderChips(); }
     if (filter !== 'all') setFilter('all');
-  } else { custom.push(h); saveCustom(); }
+  } else if (!custom.includes(h)) { custom.push(h); saveCustom(); }
   renderStrip(); renderList(); updateBoard();
   if (!running) { await runHosts([h]); updateBoard(); updateNote(); }
 });
@@ -335,11 +370,18 @@ function setFilter(f) {
   renderList();
 }
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.f)));
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || running) return;
+  const g = b.dataset.g;
+  if (off.has(g)) off.delete(g); else off.add(g);
+  saveOff(); renderChips(); renderStrip(); renderList(); updateBoard(); updateNote();
+});
 window.addEventListener('offline', updateNote);
 window.addEventListener('online', updateNote);
 
 try { if (window.top !== window.self) $('frameWarn').hidden = false; } catch (e) { $('frameWarn').hidden = false; }
-renderStrip(); renderList(); updateBoard(); updateNote();
+renderChips(); renderStrip(); renderList(); updateBoard(); updateNote();
 }
 </script>
 </body>
